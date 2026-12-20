@@ -16,6 +16,11 @@ Script ini hanya pustaka standar: memvalidasi entry.png sebagai PNG utuh
 di dalam gerbang bounty (maks 1024x1024, maks 1 MiB), lalu menyalin
 byte-nya persis ke entry.png di $MAKEFUN_OUTPUT_DIR (atau /output) secara
 atomik. Deterministik: setiap run menulis byte yang sama.
+
+Output wajib world-readable (entry.png 0o644, direktori output 0o755):
+reader grader make.fun berjalan sebagai user lain, dan tempfile.mkstemp
+membuat file temp dengan mode 0600 — tanpa chmod sebelum os.replace,
+output tidak terbaca grader ("entry.png is not readable").
 """
 
 import binascii
@@ -98,12 +103,19 @@ def main() -> int:
 
     out = Path(os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output")
     out.mkdir(parents=True, exist_ok=True)
+    try:
+        os.chmod(out, 0o755)  # grader user lain harus bisa menelusuri output
+    except OSError:
+        pass
     fd, tmp = tempfile.mkstemp(dir=out, prefix=".entry-", suffix=".tmp")
     try:
         with os.fdopen(fd, "wb") as fh:
             fh.write(data)
             fh.flush()
             os.fsync(fh.fileno())  # byte temp tahan crash sebelum rename
+        # mkstemp memberi mode 0600; reader grader user lain tidak bisa
+        # membacanya. Output wajib world-readable: chmod sebelum rename.
+        os.chmod(tmp, 0o644)
         os.replace(tmp, out / "entry.png")
         # Fsync direktori supaya rename itu sendiri tahan crash; di
         # filesystem yang tidak mendukungnya, rename tetap sudah sah.
