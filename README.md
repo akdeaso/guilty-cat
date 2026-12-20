@@ -19,8 +19,8 @@ lettering anywhere in the image.
 
 ## How it works
 
-`main.py` (Python standard library only) proves the shipped `entry.jpg`
-is one complete JPEG inside the gates (at most 1024x1024, at most 1 MiB),
+`main.py` (Python standard library only) proves the shipped `entry.png`
+is one complete PNG inside the gates (at most 1024x1024, at most 1 MiB),
 then writes the exact same bytes to `$MAKEFUN_OUTPUT_DIR/entry.png`
 (falling back to `/output/entry.png`) via a temporary file renamed into
 place. Deterministic: every run writes the same bytes.
